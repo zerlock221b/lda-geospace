@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LDA Geospatial Intelligence</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&family=Roboto+Mono:wght@400;600&display=swap');
+
+        :root {
+            --bg-dark: #0D1B2E;
+            --bg-lighter: #0F2236;
+            --accent-teal: #00BFA5;
+            --accent-amber: #F5A623;
+            --accent-coral: #E84545;
+            --text-light: #E2EAF4;
+            --text-dark: #1C2B3A;
+            --text-muted: #607080;
+            --font-display: 'Barlow Condensed', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'Roboto Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-body);
+            color: var(--text-light);
+            background-color: var(--bg-dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        #scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-teal), var(--accent-amber));
+            width: 0%;
+            z-index: 9999;
+        }
+
+        .section {
+            min-height: 100vh;
+            padding: 5rem 10%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            opacity: 0;
+            transform: translateY(24px);
+        }
+
+        .section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .bg-dark { background-color: var(--bg-dark); }
+        .bg-lighter { background-color: var(--bg-lighter); }
+
+        .section-label {
+            font-family: var(--font-display);
+            color: var(--accent-teal);
+            font-size: 1.25rem;
+            letter-spacing: 2px;
+            margin-bottom: 2rem;
+            font-weight: 600;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: var(--font-display);
+            font-weight: 700;
+        }
+
+        .teal-rule {
+            height: 2px;
+            width: 80px;
+            background-color: var(--accent-teal);
+            margin: 1.5rem 0;
+            border: none;
+        }
+
+        /* --- Section 1: Hero --- */
+        .hero-layout {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4rem;
+            z-index: 2;
+        }
+        
+        .hero-left {
+            width: 65%;
+        }
+
+        .hero-label {
+            color: var(--accent-teal);
+            font-size: 0.875rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .hero-title {
+            font-size: 5rem;
+            line-height: 1.1;
+            margin-bottom: 1rem;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-light);
+            margin-bottom: 2rem;
+        }
+
+        .hero-chips {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            border: 1px solid var(--accent-teal);
+            color: var(--accent-teal);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            background-color: rgba(0, 191, 165, 0.05);
+        }
+
+        .hero-right {
+            width: 35%;
+        }
+
+        .stat-card {
+            background-color: #fff;
+            color: var(--text-dark);
+            padding: 2.5rem;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+            position: relative;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background-color: var(--accent-teal);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-family: var(--font-mono);
+            color: var(--accent-amber);
+            font-size: 4rem;
+            line-height: 1;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-divider {
+            height: 1px;
+            background-color: #E2EAF4;
+            margin: 1.5rem 0;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-row-value {
+            font-family: var(--font-mono);
+            color: var(--accent-teal);
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .hero-bg-svg {
+            position: absolute;
+            right: -10%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 800px;
+            height: 800px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            color: var(--accent-teal);
+            font-size: 2rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0) translateX(-50%); }
+            40% { transform: translateY(-15px) translateX(-50%); }
+            60% { transform: translateY(-7px) translateX(-50%); }
+        }
+
+        /* --- Section 2: Challenge --- */
+        .cards-row {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .challenge-card {
+            flex: 1;
+            background-color: #fff;
+            color: var(--text-dark);
+            border-top: 3px solid var(--accent-teal);
+            padding: 2rem;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .challenge-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-red-square {
+            width: 32px;
+            height: 32px;
+            background-color: var(--accent-coral);
+        }
+
+        .icon-gray-squares {
+            position: relative;
+            width: 40px;
+            height: 40px;
+        }
+        .icon-gray-squares::before, .icon-gray-squares::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background-color: var(--text-muted);
+            opacity: 0.7;
+        }
+        .icon-gray-squares::before { top: 0; left: 0; }
+        .icon-gray-squares::after { bottom: 0; right: 0; }
+
+        .icon-empty-box {
+            width: 36px;
+            height: 36px;
+            border: 3px dashed var(--text-muted);
+        }
+
+        .challenge-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--bg-dark);
+        }
+
+        .challenge-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .challenge-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, margin-top 0.4s ease;
+            color: var(--accent-teal);
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-top: 0;
+        }
+        
+        .challenge-card.expanded .challenge-detail {
+            max-height: 100px;
+            margin-top: 1rem;
+        }
+
+        .insight-strip {
+            background-color: rgba(0, 191, 165, 0.15);
+            border-left: 4px solid var(--accent-teal);
+            padding: 1.5rem 2rem;
+            font-size: 1.25rem;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* --- Section 3: Framework --- */
+        .framework-title {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .framework-grid {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .phase-card {
+            flex: 1;
+            background-color: #fff;
+            color: var(--text-dark);
+            padding: 2rem 1.5rem;
+            position: relative;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+            cursor: pointer;
+            border-top: 4px solid transparent;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .phase-card.active {
+            border-top-color: var(--accent-teal);
+            box-shadow: 0 8px 32px rgba(0, 191, 165, 0.2);
+        }
+
+        .ghost-number {
+            position: absolute;
+            top: -10px;
+            left: 10px;
+            font-family: var(--font-display);
+            font-size: 6rem;
+            color: var(--bg-dark);
+            opacity: 0.08;
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        .phase-name {
+            font-size: 1.6rem;
+            color: var(--bg-dark);
+            margin-top: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .phase-card hr {
+            border: none;
+            height: 1px;
+            background-color: var(--accent-teal);
+            margin-bottom: 1rem;
+        }
+
+        .phase-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .phase-arrow {
+            color: var(--accent-teal);
+            font-family: var(--font-mono);
+            font-size: 1.5rem;
+        }
+
+        .phase-drawer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+            background-color: #fff;
+            color: var(--text-dark);
+            margin-top: 1rem;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+        }
+
+        .phase-drawer.open {
+            max-height: 400px;
+        }
+
+        .drawer-content {
+            padding: 2rem;
+            display: flex;
+            gap: 2rem;
+            border-left: 4px solid var(--accent-teal);
+        }
+
+        /* --- Section 4: Deep Dive --- */
+        .tabs-header {
+            display: flex;
+            background-color: rgba(0,0,0,0.2);
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            padding: 1rem 2rem;
+            cursor: pointer;
+            transition: color 0.3s ease, border-bottom 0.3s ease;
+            border-bottom: 3px solid transparent;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            color: #fff;
+            border-bottom-color: var(--accent-teal);
+        }
+
+        .tab-panels {
+            position: relative;
+        }
+
+        .tab-panel {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease, opacity 0.5s ease;
+            opacity: 0;
+            display: flex;
+            gap: 3rem;
+        }
+
+        .tab-panel.active {
+            max-height: 800px;
+            opacity: 1;
+            padding-bottom: 1rem;
+        }
+
+        .panel-left {
+            flex: 1;
+        }
+
+        .panel-left h3 {
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .panel-left ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .panel-left li {
+            position: relative;
+            padding-left: 1.5rem;
+            color: var(--text-light);
+        }
+
+        .panel-left li::before {
+            content: '·';
+            position: absolute;
+            left: 0;
+            color: var(--accent-teal);
+            font-size: 2rem;
+            line-height: 1rem;
+            top: 2px;
+        }
+
+        .panel-right {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .metric-box {
+            background-color: rgba(255,255,255,0.05);
+            padding: 1.5rem;
+            border-radius: 4px;
+        }
+
+        .metric-label {
+            font-family: var(--font-mono);
+            color: var(--accent-teal);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .chips-row {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .color-chip {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .chip-red { background-color: rgba(232, 69, 69, 0.1); color: var(--accent-coral); border: 1px solid var(--accent-coral); }
+        .chip-amber { background-color: rgba(245, 166, 35, 0.1); color: var(--accent-amber); border: 1px solid var(--accent-amber); }
+
+        /* --- Section 5: Overlay Detail --- */
+        .flow-diagram {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 3rem;
+            position: relative;
+        }
+
+        .flow-col {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 28%;
+            z-index: 2;
+        }
+
+        .flow-card {
+            background-color: rgba(255,255,255,0.05);
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .flow-card.input {
+            border-left: 3px solid var(--accent-teal);
+        }
+        .flow-card.output {
+            border-left: 3px solid var(--accent-amber);
+            cursor: pointer;
+        }
+
+        .flow-card.output.red-tint { border-left-color: var(--accent-coral); }
+        .flow-card.output.amber-tint { border-left-color: var(--accent-amber); }
+        .flow-card.output.coral-tint { border-left-color: #FF8A65; } /* Slight variation if needed */
+
+        .flow-card h4 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .flow-card p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .flow-center {
+            width: 32%;
+            background-color: rgba(0, 191, 165, 0.1);
+            border: 2px solid var(--accent-teal);
+            padding: 2rem;
+            text-align: center;
+            z-index: 2;
+        }
+
+        .flow-center h3 {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .flow-chips {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .flow-chip {
+            background-color: var(--bg-dark);
+            color: var(--accent-teal);
+            font-family: var(--font-mono);
+            padding: 0.75rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        /* Dashed connecting lines */
+        .flow-lines {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        .flow-line-left, .flow-line-right {
+            position: absolute;
+            top: 50%;
+            width: calc((100% - 28% - 28% - 32%) / 2 + 10px);
+            border-top: 2px dashed var(--accent-teal);
+        }
+        
+        .flow-line-left { left: 28%; }
+        .flow-line-right { right: 28%; }
+
+        .tooltip {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, margin-top 0.3s ease;
+            font-size: 0.85rem;
+            color: #fff;
+            margin-top: 0;
+        }
+        .flow-card.output:focus-within .tooltip,
+        .flow-card.output:hover .tooltip {
+            max-height: 100px;
+            margin-top: 1rem;
+        }
+
+        /* --- Section 6: Process --- */
+        .process-timeline {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin-top: 4rem;
+        }
+
+        .process-line {
+            position: absolute;
+            top: 24px;
+            left: 5%;
+            right: 5%;
+            height: 2px;
+            background-color: var(--accent-teal);
+            z-index: 1;
+        }
+
+        .process-step {
+            position: relative;
+            z-index: 2;
+            width: 22%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .step-circle {
+            width: 48px;
+            height: 48px;
+            background-color: var(--accent-teal);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 1.5rem;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .process-step:hover .step-circle, .process-step.active .step-circle {
+            box-shadow: 0 0 15px var(--accent-teal);
+        }
+
+        .process-step h4 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+
+        .process-step p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .step-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, margin-top 0.4s ease, opacity 0.4s ease;
+            opacity: 0;
+            background-color: rgba(255,255,255,0.05);
+            padding: 0;
+            border-radius: 4px;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+        
+        .process-step.active .step-detail {
+            max-height: 200px;
+            margin-top: 1rem;
+            padding: 1rem;
+            opacity: 1;
+        }
+
+        /* --- Section 7: Outcomes --- */
+        .outcomes-layout {
+            display: flex;
+            align-items: center;
+            gap: 4rem;
+            margin-bottom: 3rem;
+        }
+
+        .outcomes-left { width: 50%; }
+        .outcomes-right { 
+            width: 50%; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .outcomes-left p {
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .outcome-bullets {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .outcome-card {
+            background-color: rgba(255,255,255,0.05);
+            border-left: 3px solid var(--accent-teal);
+            padding: 1rem 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        .giant-stat-label {
+            font-size: 1rem;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+            margin-bottom: 1rem;
+        }
+
+        .giant-stat {
+            font-family: var(--font-mono);
+            font-size: 5rem;
+            color: var(--accent-amber);
+            line-height: 1;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .stat-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(245,166,35,0.15) 0%, transparent 70%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .stat-sub {
+            font-size: 1rem;
+            color: var(--text-light);
+            z-index: 2;
+        }
+
+        .quote-block {
+            width: 100%;
+            border: 2px solid var(--accent-teal);
+            padding: 2rem;
+            text-align: center;
+            font-size: 1.25rem;
+            font-style: italic;
+            color: #fff;
+            border-radius: 4px;
+        }
+
+        /* --- Section 8: Comparison --- */
+        .comparison-table {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .comparison-row {
+            display: flex;
+            align-items: center;
+            opacity: 0;
+            transform: translateY(16px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .section.visible .comparison-row:nth-child(1) { transition-delay: 0ms; }
+        .section.visible .comparison-row:nth-child(2) { transition-delay: 150ms; }
+        .section.visible .comparison-row:nth-child(3) { transition-delay: 300ms; }
+        .section.visible .comparison-row:nth-child(4) { transition-delay: 450ms; }
+        .section.visible .comparison-row:nth-child(5) { transition-delay: 600ms; }
+        
+        .section.visible .comparison-row {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .comp-card {
+            flex: 1;
+            padding: 1.5rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .comp-card.legacy {
+            background-color: rgba(232, 69, 69, 0.1);
+            border: 1px solid rgba(232, 69, 69, 0.3);
+            color: #fff;
+        }
+
+        .comp-card.geo {
+            background-color: rgba(0, 191, 165, 0.1);
+            border: 1px solid rgba(0, 191, 165, 0.3);
+            color: #fff;
+        }
+
+        .comp-divider {
+            width: 60px;
+            text-align: center;
+            font-family: var(--font-display);
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+
+        /* --- Section 9: Scale --- */
+        .scale-intro {
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin-bottom: 3rem;
+        }
+
+        /* Reusing cards-row and challenge-card logic slightly modified */
+        .scale-cards {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .scale-card {
+            flex: 1;
+            background-color: #fff;
+            color: var(--text-dark);
+            border-top: 3px solid var(--accent-teal);
+            padding: 2rem;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+        }
+
+        .scale-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--bg-dark);
+        }
+
+        /* --- Section 10: Conclusion --- */
+        .conclusion-layout {
+            display: flex;
+            gap: 4rem;
+            align-items: stretch;
+        }
+
+        .conc-left { width: 65%; }
+        .conc-right { width: 35%; }
+
+        .conc-left h2 {
+            font-size: 2.5rem;
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+
+        .conc-bullets {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .conc-bullets li {
+            position: relative;
+            padding-left: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        .conc-bullets li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: var(--accent-teal);
+            font-size: 1.5rem;
+            line-height: 1.1rem;
+        }
+
+        .closing-card {
+            border: 1px solid rgba(255,255,255,0.1);
+            border-left: 4px solid var(--accent-teal);
+            background-color: rgba(255,255,255,0.02);
+            padding: 1.5rem;
+            font-size: 1.1rem;
+            font-style: italic;
+        }
+
+        .attribution-card {
+            background-color: #fff;
+            color: var(--text-dark);
+            padding: 2.5rem;
+            height: 100%;
+            position: relative;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+        }
+
+        .attribution-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background-color: var(--accent-teal);
+        }
+
+        /* --- Mobile Responsive --- */
+        @media (max-width: 768px) {
+            .section { padding: 4rem 5%; }
+            .hero-layout, .outcomes-layout, .conclusion-layout {
+                flex-direction: column;
+                gap: 2rem;
+            }
+            .hero-left, .hero-right, .outcomes-left, .outcomes-right, .conc-left, .conc-right {
+                width: 100%;
+            }
+            .hero-title { font-size: 3.5rem; }
+            .cards-row, .scale-cards { flex-direction: column; }
+            
+            .framework-grid { flex-direction: column; }
+            .phase-card { min-height: auto; width: 100%; }
+            .phase-arrow { transform: rotate(90deg); margin: 0.5rem 0; }
+            .drawer-content { flex-direction: column; }
+            
+            .tab-panels { margin-top: 1rem; }
+            .tabs-header { flex-wrap: wrap; }
+            .tab-btn { width: 50%; padding: 0.75rem 1rem; font-size: 1rem; }
+            .tab-panel { flex-direction: column; gap: 1.5rem; }
+            
+            .flow-diagram { flex-direction: column; gap: 2rem; }
+            .flow-col, .flow-center { width: 100%; }
+            .flow-lines { display: none; }
+            
+            .process-timeline { flex-direction: column; align-items: flex-start; gap: 1rem; margin-top: 2rem; }
+            .process-line { 
+                top: 0; bottom: 0; left: 23px; width: 2px; height: 100%;
+            }
+            .process-step { width: 100%; flex-direction: row; text-align: left; align-items: flex-start; gap: 1rem; }
+            .process-step h4 { margin-top: 10px; }
+            .step-circle { min-width: 48px; margin-bottom: 0; }
+            .step-detail { margin-left: 64px; }
+            
+            .giant-stat { font-size: 3.5rem; }
+            
+            .comparison-row { flex-direction: column; border: 1px solid rgba(255,255,255,0.1); padding: 1rem; gap: 0.5rem; }
+            .comp-card { width: 100%; padding: 1rem; }
+            .comp-divider { width: 100%; height: 2px; background: rgba(255,255,255,0.1); color: transparent; margin: 0.5rem 0; }
+            .comp-divider::after { content: 'VS'; color: var(--text-muted); position: absolute; left: 50%; transform: translate(-50%, -10px); background: var(--bg-lighter); padding: 0 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="scroll-progress"></div>
+
+    <!-- SECTION 1: HERO -->
+    <section class="section bg-dark fade-section" id="hero">
+        <svg class="hero-bg-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+            <circle cx="50" cy="50" r="30" fill="none" stroke="#00BFA5" stroke-width="0.5" opacity="0.05" />
+            <circle cx="50" cy="50" r="45" fill="none" stroke="#00BFA5" stroke-width="0.2" opacity="0.05" />
+        </svg>
+        <div class="hero-layout">
+            <div class="hero-left">
+                <div class="hero-label">LUCKNOW DEVELOPMENT AUTHORITY · UTTAR PRADESH</div>
+                <h1 class="hero-title">Geospatial Intelligence Driven Urban Land Asset Recovery</h1>
+                <p class="hero-subtitle">A GIS and UAV-Based Framework for Public Land Monetization</p>
+                <hr class="teal-rule">
+                <div class="hero-chips">
+                    <div class="chip">UAV · High-Resolution Mapping</div>
+                    <div class="chip">GIS Spatial Analytics</div>
+                    <div class="chip">Digital E-Auction</div>
+                </div>
+            </div>
+            <div class="hero-right">
+                <div class="stat-card">
+                    <div class="stat-label">REVENUE RECOVERED</div>
+                    <div class="stat-value">₹900 Cr</div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-row">
+                        <div class="stat-label" style="margin:0;">FRAMEWORK PHASES</div>
+                        <div class="stat-row-value">04</div>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-row">
+                        <div class="stat-label" style="margin:0;">UAV RESOLUTION</div>
+                        <div class="stat-row-value">Sub-meter</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">↓</div>
+    </section>
+
+    <!-- SECTION 2: THE CHALLENGE -->
+    <section class="section bg-lighter fade-section">
+        <div class="section-label">01 / CHALLENGE</div>
+        <div class="cards-row">
+            <div class="challenge-card" onclick="this.classList.toggle('expanded')">
+                <div class="card-icon">
+                    <div class="icon-red-square"></div>
+                </div>
+                <h3>Fragmented Cadastral Records</h3>
+                <p>Land records existed across paper archives, manual drafting sheets, and disconnected CAD files — no unified spatial database existed.</p>
+                <div class="challenge-detail">Legacy archives were prone to physical degradation and human error, severely limiting retrieval and cross-referencing capabilities.</div>
+            </div>
+            <div class="challenge-card" onclick="this.classList.toggle('expanded')">
+                <div class="card-icon">
+                    <div class="icon-gray-squares"></div>
+                </div>
+                <h3>No Integrated Spatial Database</h3>
+                <p>Discrepancies between approved layout plans, on-ground patterns, and allotment registers made manual reconciliation impossible.</p>
+                <div class="challenge-detail">Departments operated in silos, meaning a plot shown as vacant in planning might already be allotted in revenue registers.</div>
+            </div>
+            <div class="challenge-card" onclick="this.classList.toggle('expanded')">
+                <div class="card-icon">
+                    <div class="icon-empty-box"></div>
+                </div>
+                <h3>Dormant Assets Outside Inventory</h3>
+                <p>Residual land pockets, undocumented plots, and mismatched land-use parcels sat outside formal asset inventories.</p>
+                <div class="challenge-detail">These invisible assets represented massive locked value that could not be monetized due to lack of verifiable boundaries.</div>
+            </div>
+        </div>
+        <div class="insight-strip">
+            Fiscal stress stemmed not from scarcity of assets — but from lack of spatial transparency.
+        </div>
+    </section>
+
+    <!-- SECTION 3: FRAMEWORK -->
+    <section class="section bg-dark fade-section">
+        <div class="section-label">02 / FRAMEWORK</div>
+        <h2 class="framework-title">The Four-Phase Geospatial Recovery Framework</h2>
+        <hr class="teal-rule">
+        
+        <div class="framework-grid">
+            <div class="phase-card" onclick="openFrameworkDrawer(1, this)">
+                <div class="ghost-number">01</div>
+                <div class="phase-name">UAV Aerial Survey</div>
+                <hr>
+                <p class="phase-desc">UAV flights with ground control points generate sub-meter orthorectified mosaics across all LDA-administered layouts.</p>
+            </div>
+            <div class="phase-arrow">→</div>
+            <div class="phase-card" onclick="openFrameworkDrawer(2, this)">
+                <div class="ghost-number">02</div>
+                <div class="phase-name">GIS Digitization</div>
+                <hr>
+                <p class="phase-desc">Paper archives and CAD files scanned, georeferenced, and vectorized into unified GIS polygon layers with full attribute data.</p>
+            </div>
+            <div class="phase-arrow">→</div>
+            <div class="phase-card" onclick="openFrameworkDrawer(3, this)">
+                <div class="ghost-number">03</div>
+                <div class="phase-name">Spatial Overlay Analysis</div>
+                <hr>
+                <p class="phase-desc">Intersection, union, and spatial join operations reconcile UAV parcels with layout boundaries and allotment registers.</p>
+            </div>
+            <div class="phase-arrow">→</div>
+            <div class="phase-card" onclick="openFrameworkDrawer(4, this)">
+                <div class="ghost-number">04</div>
+                <div class="phase-name">Verification & E-Auction</div>
+                <hr>
+                <p class="phase-desc">Flagged parcels validated by Land Acquisition and Legal Departments, then listed on an online e-auction platform.</p>
+            </div>
+        </div>
+
+        <div class="phase-drawer" id="phase-drawer">
+            <div class="drawer-content" id="drawer-content">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 4: DEEP DIVE -->
+    <section class="section bg-lighter fade-section">
+        <div class="section-label">03 / DEEP DIVE</div>
+        <h2 class="framework-title">Phase-by-Phase Technical Detail</h2>
+        <hr class="teal-rule">
+
+        <div class="tabs-header">
+            <button class="tab-btn active" onclick="switchTab(0)">01 UAV Survey</button>
+            <button class="tab-btn" onclick="switchTab(1)">02 GIS Digitization</button>
+            <button class="tab-btn" onclick="switchTab(2)">03 Spatial Overlay</button>
+            <button class="tab-btn" onclick="switchTab(3)">04 Verification</button>
+        </div>
+
+        <div class="tab-panels">
+            <div class="tab-panel active" id="tab-0">
+                <div class="panel-left">
+                    <h3>UAV Aerial Survey</h3>
+                    <ul>
+                        <li>Optimized flight path planning</li>
+                        <li>GCP placement for geodetic accuracy</li>
+                        <li>High-overlap aerial imagery capture</li>
+                        <li>Structure-from-Motion photogrammetric reconstruction</li>
+                        <li>Orthorectified mosaic generation</li>
+                    </ul>
+                </div>
+                <div class="panel-right">
+                    <div class="metric-box"><div class="metric-label">APPROACH</div><div class="metric-value">UAV Photogrammetry</div></div>
+                    <div class="metric-box"><div class="metric-label">TECHNOLOGY</div><div class="metric-value">Structure-from-Motion</div></div>
+                    <div class="metric-box"><div class="metric-label">OUTPUT</div><div class="metric-value">Orthorectified Mosaic</div></div>
+                    <div class="metric-box"><div class="metric-label">ACCURACY</div><div class="metric-value">Sub-meter resolution</div></div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="tab-1">
+                <div class="panel-left">
+                    <h3>GIS Digitization</h3>
+                    <ul>
+                        <li>Paper archive scanning</li>
+                        <li>Georeferencing using control features</li>
+                        <li>CAD file import and coordinate harmonization</li>
+                        <li>Polygon vectorization</li>
+                        <li>Attribute field population (land use, plot no., sector ID, allotment status)</li>
+                    </ul>
+                </div>
+                <div class="panel-right">
+                    <div class="metric-box"><div class="metric-label">APPROACH</div><div class="metric-value">GIS Digitization</div></div>
+                    <div class="metric-box"><div class="metric-label">SOURCE</div><div class="metric-value">Paper + CAD Archives</div></div>
+                    <div class="metric-box"><div class="metric-label">OUTPUT</div><div class="metric-value">Parcel Polygon Layers</div></div>
+                    <div class="metric-box"><div class="metric-label">FORMAT</div><div class="metric-value">Georeferenced Vector</div></div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="tab-2">
+                <div class="panel-left">
+                    <h3>Spatial Overlay Analysis</h3>
+                    <ul>
+                        <li>UAV mosaic layer import</li>
+                        <li>Approved layout plan overlay</li>
+                        <li>Allotment register spatial join</li>
+                        <li>Intersection and union operations</li>
+                        <li>Discrepancy flagging (3 types)</li>
+                    </ul>
+                    <div class="chips-row">
+                        <div class="color-chip chip-red">Vacant Parcels</div>
+                        <div class="color-chip chip-amber">Residual Fragments</div>
+                        <div class="color-chip chip-red" style="border-color:#E84545; color:#E84545;">Land-Use Mismatches</div>
+                    </div>
+                </div>
+                <div class="panel-right">
+                    <div class="metric-box"><div class="metric-label">CORE OP</div><div class="metric-value">Spatial Overlay</div></div>
+                    <div class="metric-box"><div class="metric-label">FUNCTIONS</div><div class="metric-value">Intersection + Union + Spatial Join</div></div>
+                    <div class="metric-box"><div class="metric-label">OUTPUT</div><div class="metric-value">Discrepancy Map</div></div>
+                    <div class="metric-box"><div class="metric-label">RESULT</div><div class="metric-value">3 Parcel Categories</div></div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="tab-3">
+                <div class="panel-left">
+                    <h3>Verification & E-Auction</h3>
+                    <ul>
+                        <li>Spatial flagging → shortlist generation</li>
+                        <li>Cross-validation: Land Acquisition Dept</li>
+                        <li>Cross-validation: Legal Department</li>
+                        <li>Revenue and litigation database check</li>
+                        <li>Asset registry entry with unique spatial ID</li>
+                        <li>Online e-auction listing</li>
+                    </ul>
+                </div>
+                <div class="panel-right">
+                    <div class="metric-box"><div class="metric-label">VALIDATION</div><div class="metric-value">Inter-departmental</div></div>
+                    <div class="metric-box"><div class="metric-label">REGISTRY</div><div class="metric-value">GIS-Enabled Centralized</div></div>
+                    <div class="metric-box"><div class="metric-label">AUCTION</div><div class="metric-value">Online E-Platform</div></div>
+                    <div class="metric-box"><div class="metric-label">TRAIL</div><div class="metric-value">Fully Digital</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 5: OVERLAY ENGINE -->
+    <section class="section bg-dark fade-section">
+        <div class="section-label">04 / OVERLAY ENGINE</div>
+        <h2 class="framework-title">Spatial Overlay Analysis — The Analytical Core</h2>
+        <hr class="teal-rule">
+        
+        <div class="flow-diagram">
+            <div class="flow-lines">
+                <div class="flow-line-left"></div>
+                <div class="flow-line-right"></div>
+            </div>
+            
+            <!-- Inputs -->
+            <div class="flow-col">
+                <div class="flow-card input">
+                    <h4>UAV Orthomosaic</h4>
+                    <p>Sub-meter resolution parcel demarcation</p>
+                </div>
+                <div class="flow-card input">
+                    <h4>Approved Layout Plans</h4>
+                    <p>Vectorized sector boundaries</p>
+                </div>
+                <div class="flow-card input">
+                    <h4>Allotment Registers</h4>
+                    <p>Recorded ownership and plot status</p>
+                </div>
+            </div>
+
+            <!-- Engine -->
+            <div class="flow-center">
+                <h3 style="font-family: var(--font-display); color: #fff;">GIS Overlay Engine</h3>
+                <div class="flow-chips">
+                    <div class="flow-chip">INTERSECTION</div>
+                    <div class="flow-chip">UNION</div>
+                    <div class="flow-chip">SPATIAL JOIN</div>
+                </div>
+            </div>
+
+            <!-- Outputs -->
+            <div class="flow-col">
+                <div class="flow-card output red-tint" tabindex="0">
+                    <h4>Vacant Parcels</h4>
+                    <p>Plots absent from all asset registers</p>
+                    <div class="tooltip">Identified by subtracting allotted geometries from totally demarcated plots.</div>
+                </div>
+                <div class="flow-card output amber-tint" tabindex="0">
+                    <h4>Residual Fragments</h4>
+                    <p>Land pockets within sector geometries</p>
+                    <div class="tooltip">Small leftover areas generated due to layout planning anomalies.</div>
+                </div>
+                <div class="flow-card output coral-tint" tabindex="0" style="border-left-color: #E84545;">
+                    <h4>Land-Use Mismatches</h4>
+                    <p>Planned vs on-ground discrepancies</p>
+                    <div class="tooltip">Commercial usage identified on designated residential or green belt parcels.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 6: PROCESS -->
+    <section class="section bg-lighter fade-section">
+        <div class="section-label">05 / PROCESS</div>
+        <h2 class="framework-title">Verification and E-Auction: 4-Step Process</h2>
+        <hr class="teal-rule">
+
+        <div class="process-timeline">
+            <div class="process-line"></div>
+            
+            <div class="process-step" onclick="toggleStep(this)">
+                <div class="step-circle">01</div>
+                <h4>Spatial Flagging</h4>
+                <p>GIS output generates shortlist of candidate parcels</p>
+                <div class="step-detail">GIS analysis filters the master dataset to output a high-confidence list of vacant, authority-owned land parcels ready for immediate departmental review.</div>
+            </div>
+            
+            <div class="process-step" onclick="toggleStep(this)">
+                <div class="step-circle">02</div>
+                <h4>Departmental Validation</h4>
+                <p>Land Acquisition + Legal cross-check against acquisition records, lease deeds, revenue entries, litigation databases</p>
+                <div class="step-detail">Ensures the authority has clear, unencumbered title. Any plots with pending court cases or incomplete acquisition compensation are filtered out.</div>
+            </div>
+            
+            <div class="process-step" onclick="toggleStep(this)">
+                <div class="step-circle">03</div>
+                <h4>Asset Registry Entry</h4>
+                <p>Verified parcels entered into centralized GIS-enabled registry with unique spatial identifiers</p>
+                <div class="step-detail">The parcel transitions from a discrepancy flag to a formal, legally recognized asset in the master inventory, ready for valuation.</div>
+            </div>
+            
+            <div class="process-step" onclick="toggleStep(this)">
+                <div class="step-circle">04</div>
+                <h4>Online E-Auction</h4>
+                <p>Transparent listing, reserve price fixation, competitive bidding — fully digital, fully traceable</p>
+                <div class="step-detail">Replaces manual allotment. Eliminates discretionary quota allocations, ensuring maximum revenue realization through open market competition.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 7: OUTCOMES -->
+    <section class="section bg-dark fade-section" id="outcomes-section">
+        <div class="section-label">06 / OUTCOMES</div>
+        
+        <div class="outcomes-layout">
+            <div class="outcomes-left">
+                <h2 class="framework-title">Fiscal Outcomes</h2>
+                <hr class="teal-rule">
+                <p>Through structured digital auctions of verified authority-owned parcels, LDA has generated approximately ₹900 Crores to date. The financial return substantially exceeded the cost of UAV surveys and GIS integration.</p>
+                
+                <div class="outcome-bullets">
+                    <div class="outcome-card">Revenue substantially exceeded cost of geospatial investment</div>
+                    <div class="outcome-card">Periodic spatial audits now institutionalized</div>
+                    <div class="outcome-card">Centralized spatial asset registry replaces all manual systems</div>
+                </div>
+            </div>
+            
+            <div class="outcomes-right">
+                <div class="stat-glow"></div>
+                <div class="giant-stat-label">TOTAL REVENUE GENERATED</div>
+                <div class="giant-stat" id="revenue-counter">₹0 Cr</div>
+                <div class="stat-sub">Lucknow Development Authority · To Date</div>
+            </div>
+        </div>
+
+        <div class="quote-block">
+            "Beyond revenue: this intervention demonstrates that urban development authorities facing fiscal stress need not be asset-poor — they need spatial transparency."
+        </div>
+    </section>
+
+    <!-- SECTION 8: COMPARISON -->
+    <section class="section bg-lighter fade-section">
+        <div class="section-label">07 / COMPARISON</div>
+        <h2 class="framework-title">Legacy Practice vs. Geospatial Intelligence</h2>
+        <hr class="teal-rule">
+
+        <div class="comparison-table">
+            <div class="comparison-row">
+                <div class="comp-card legacy">❌ Paper allotment registers — fragmented, non-spatial, manually maintained</div>
+                <div class="comp-divider">VS</div>
+                <div class="comp-card geo">✔ Unified GIS-enabled digital asset registry with full spatial linkage</div>
+            </div>
+            
+            <div class="comparison-row">
+                <div class="comp-card legacy">❌ Siloed records with no spatial linkage between departments</div>
+                <div class="comp-divider">VS</div>
+                <div class="comp-card geo">✔ Georeferenced parcel layers with complete attribute and ownership data</div>
+            </div>
+            
+            <div class="comparison-row">
+                <div class="comp-card legacy">❌ Discrepancies between layout plans and ground reality go undetected</div>
+                <div class="comp-divider">VS</div>
+                <div class="comp-card geo">✔ UAV orthomosaics reconciled with plans via spatial overlay — discrepancies surfaced automatically</div>
+            </div>
+            
+            <div class="comparison-row">
+                <div class="comp-card legacy">❌ Dormant assets invisible — outside formal inventory, uncounted</div>
+                <div class="comp-divider">VS</div>
+                <div class="comp-card geo">✔ Sub-meter UAV mapping makes every parcel visible, auditable, and accountable</div>
+            </div>
+            
+            <div class="comparison-row">
+                <div class="comp-card legacy">❌ Manual, opaque land disposal with discretionary risk</div>
+                <div class="comp-divider">VS</div>
+                <div class="comp-card geo">✔ Online e-auction: transparent listing, competitive bidding, full digital trail</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 9: SCALE -->
+    <section class="section bg-dark fade-section">
+        <div class="section-label">08 / SCALE</div>
+        <h2 class="framework-title">A Replicable Model for Urban India</h2>
+        <hr class="teal-rule">
+
+        <p class="scale-intro">Development authorities across India operate under similar land-based financing structures. The LDA framework provides a tested, scalable model for any UDA facing spatial opacity in its asset inventory.</p>
+
+        <div class="scale-cards">
+            <div class="scale-card">
+                <h3>Pan-India Applicability</h3>
+                <p>Applicable across all Urban Development Authorities operating under similar land-based financing and planning structures.</p>
+            </div>
+            <div class="scale-card">
+                <h3>Periodic UAV Audits</h3>
+                <p>UAV-enabled spatial audits as standard practice — not a one-time exercise but an institutionalized governance mechanism.</p>
+            </div>
+            <div class="scale-card">
+                <h3>LDA Going Fully Online</h3>
+                <p>LDA has also devised an online system for all layout approvals, survey report sharing, and plot sale — the entire system is being shifted online.</p>
+            </div>
+        </div>
+
+        <div class="quote-block" style="border-radius:0; font-style:normal;">
+            "Aligned with contemporary land administration paradigms advocating integrated spatial data infrastructures and digital cadastral modernization."
+        </div>
+    </section>
+
+    <!-- SECTION 10: CONCLUSION -->
+    <section class="section bg-lighter fade-section">
+        <div class="section-label">09 / CONCLUSION</div>
+        
+        <div class="conclusion-layout">
+            <div class="conc-left">
+                <h2 style="font-family: var(--font-display); font-size: 2.5rem; color: #fff; margin-bottom: 0.5rem;">Geospatial Intelligence Transforms Land Governance</h2>
+                <hr class="teal-rule">
+                
+                <ul class="conc-bullets">
+                    <li>UAV mapping + GIS analytics surfaces dormant land invisible to legacy systems</li>
+                    <li>Institutional validation converts spatial intelligence into monetizable assets</li>
+                    <li>Digital e-auction delivers transparent, traceable, competitive land disposal</li>
+                    <li>Framework is replicable and scalable across rapidly urbanizing India</li>
+                </ul>
+
+                <div class="closing-card">
+                    "The intervention demonstrates that geospatial intelligence, when embedded within institutional reform processes, can significantly enhance fiscal sustainability, transparency, and governance efficiency in urban land administration."
+                </div>
+            </div>
+
+            <div class="conc-right">
+                <div class="attribution-card">
+                    <div class="stat-label">RESEARCH CONTEXT</div>
+                    <div style="font-size:1.25rem; font-weight:600; margin-bottom:0.25rem;">Lucknow Development Authority</div>
+                    <div style="color:var(--text-muted); margin-bottom:1.5rem;">Uttar Pradesh, India</div>
+                    
+                    <div class="stat-divider"></div>
+                    
+                    <div class="stat-label">OUTCOME</div>
+                    <div style="font-size:1.25rem; font-weight:600; color:var(--accent-teal); margin-bottom:1.5rem;">₹900 Crores Revenue Recovered</div>
+                    
+                    <div class="stat-divider"></div>
+                    
+                    <div class="stat-label">STATUS</div>
+                    <div style="font-weight:600;">Ongoing · Full Online System in Progress</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Scroll Progress Bar
+        window.addEventListener('scroll', () => {
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById('scroll-progress').style.width = scrolled + '%';
+        });
+
+        // Intersection Observer for fade-ins
+        const fadeObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.fade-section').forEach(el => fadeObserver.observe(el));
+
+        // Framework Drawer Logic (Section 3)
+        const frameworkDetails = {
+            1: "<strong>Phase 1 Detail:</strong> High-resolution imagery (sub-meter) allows for precise boundary delineation. Ground Control Points (GCPs) tie the mosaic to the national geodetic grid, ensuring that digital measurements translate accurately to on-ground reality. This spatial baseline is immutable and highly auditable.",
+            2: "<strong>Phase 2 Detail:</strong> A critical translation step. Decades of paper-based history are synthesized into a digital format. Disparate AutoCAD drawings, unreferenced survey maps, and textual allotment registers are unified into a single geodatabase where every parcel is an intelligent polygon, not just a drawn line.",
+            3: "<strong>Phase 3 Detail:</strong> The analytical engine. By layering the exact physical reality (Phase 1) over the planned/legal reality (Phase 2), geospatial software mathematically highlights the gaps. The 'Union' and 'Intersect' operations automatically surface parcels that exist on the ground but are missing from the books.",
+            4: "<strong>Phase 4 Detail:</strong> Technical data meets legal scrutiny. The GIS output is powerful, but must be cross-verified against manual files for litigation or acquisition gaps. Once cleared, the parcel enters the digital auction system, closing the loop from discovery to revenue generation in a fully transparent manner."
+        };
+
+        let currentActivePhase = 0;
+
+        function openFrameworkDrawer(phaseNum, element) {
+            const drawer = document.getElementById('phase-drawer');
+            const content = document.getElementById('drawer-content');
+            
+            // Remove active class from all
+            document.querySelectorAll('.phase-card').forEach(c => c.classList.remove('active'));
+
+            if (currentActivePhase === phaseNum) {
+                // Toggle close
+                drawer.classList.remove('open');
+                currentActivePhase = 0;
+            } else {
+                // Open new
+                element.classList.add('active');
+                content.innerHTML = frameworkDetails[phaseNum];
+                drawer.classList.add('open');
+                currentActivePhase = phaseNum;
+            }
+        }
+
+        // Tab Switching Logic (Section 4)
+        function switchTab(index) {
+            document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i === index);
+            });
+            document.querySelectorAll('.tab-panel').forEach((panel, i) => {
+                panel.classList.toggle('active', i === index);
+            });
+        }
+
+        // Process Timeline Toggle (Section 6)
+        function toggleStep(element) {
+            const isActive = element.classList.contains('active');
+            // Close all
+            document.querySelectorAll('.process-step').forEach(el => el.classList.remove('active'));
+            if (!isActive) {
+                element.classList.add('active');
+            }
+        }
+
+        // Count-up Logic (Section 7)
+        const counter = document.getElementById('revenue-counter');
+        let hasCounted = false;
+
+        const countObserver = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting && !hasCounted) {
+                hasCounted = true;
+                let start = 0;
+                const target = 900;
+                const duration = 2500; // 2.5 seconds
+                const intervalTime = 20;
+                const steps = duration / intervalTime;
+                const increment = target / steps;
+                
+                const timer = setInterval(() => {
+                    start += increment;
+                    if (start >= target) {
+                        counter.innerText = '₹' + target + ' Cr';
+                        clearInterval(timer);
+                    } else {
+                        counter.innerText = '₹' + Math.floor(start) + ' Cr';
+                    }
+                }, intervalTime);
+            }
+        }, { threshold: 0.5 });
+
+        if (counter) {
+            countObserver.observe(document.getElementById('outcomes-section'));
+        }
+
+    </script>
+</body>
+</html>
